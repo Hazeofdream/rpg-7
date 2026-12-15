@@ -1,0 +1,75 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>ChoccyRPG7</RootNamespace>
+    <AssemblyName>ChoccyRPG7</AssemblyName>
+    <Version>2.0.0</Version>
+    <OutputType>Library</OutputType>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+
+    <!-- Where the release layout is staged. The mods folder name inside the game
+         install matches SPT 4.1.x (SPT_Runtime\user\mods). -->
+    <ModFolderName>ChoccyRPG7</ModFolderName>
+    <DistDir>$(MSBuildProjectDirectory)\dist\</DistDir>
+    <DistModDir>$(DistDir)SPT_Runtime\user\mods\$(ModFolderName)\</DistModDir>
+
+    <!-- Set -p:DeployToGame=true to also copy into a local install. -->
+    <SPTPath Condition="'$(SPTPath)' == ''">C:\Users\Haze_of_dream\AppData\Roaming\SPT 4.1.6</SPTPath>
+    <DeployToGame Condition="'$(DeployToGame)' == ''">false</DeployToGame>
+
+    <!-- bundles\ holds Choccy's original bundles. The build re-links them to the current
+         EFT vanilla bundles with tools\bundle-patch\apply_rpg7.py (Python 3, standard
+         library only) using the saved mapping.json; the game is not needed to build. -->
+    <PythonExe Condition="'$(PythonExe)' == ''">python</PythonExe>
+    <BundlePatchDir>$(MSBuildProjectDirectory)\tools\bundle-patch\</BundlePatchDir>
+    <PatchedBundleDir>$(MSBuildProjectDirectory)\obj\patched-bundles\</PatchedBundleDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="SPTushonka.Common" Version="4.1.6" />
+    <PackageReference Include="SPTushonka.DI" Version="4.1.6" />
+    <PackageReference Include="SPTushonka.Server.Core" Version="4.1.6" />
+    <PackageReference Include="WTT-ServerCommonLib" Version="3.0.6" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ModContent Include="db\**\*.json" />
+    <ModContent Include="bundles.json;config.json" />
+    <None Remove="dist\**" />
+    <SourceBundles Include="bundles\rpg7\*.bundle" />
+    <BundlePatchInputs Include="@(SourceBundles);$(BundlePatchDir)*.py;$(BundlePatchDir)mapping.json" />
+  </ItemGroup>
+
+  <Target Name="PatchBundles" BeforeTargets="StageMod"
+          Inputs="@(BundlePatchInputs)" Outputs="@(SourceBundles->'$(PatchedBundleDir)rpg7\%(Filename)%(Extension)')">
+    <Error Condition="'$([System.IO.Path]::GetFullPath($(PatchedBundleDir)rpg7))' == '$([System.IO.Path]::GetFullPath($(MSBuildProjectDirectory)\bundles\rpg7))'"
+           Text="PatchedBundleDir must not be the source bundles folder." />
+    <Exec Command="&quot;$(PythonExe)&quot; -I &quot;$(BundlePatchDir)apply_rpg7.py&quot; &quot;$(MSBuildProjectDirectory)\bundles\rpg7&quot; &quot;$(PatchedBundleDir)rpg7&quot;"
+          CustomErrorRegularExpression="Traceback|UNMAPPED|AssertionError" />
+  </Target>
+
+  <Target Name="StageMod" AfterTargets="Build">
+    <RemoveDir Directories="$(DistDir)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(DistModDir)" />
+    <ItemGroup>
+      <_PatchedBundles Include="$(PatchedBundleDir)**\*.bundle" />
+    </ItemGroup>
+    <Copy SourceFiles="@(ModContent)" DestinationFiles="@(ModContent->'$(DistModDir)%(RelativeDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="@(_PatchedBundles)" DestinationFiles="@(_PatchedBundles->'$(DistModDir)bundles\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <ZipDirectory SourceDirectory="$(DistDir)" DestinationFile="$(MSBuildProjectDirectory)\$(ModFolderName)-$(Version).zip" Overwrite="true" />
+    <Message Importance="high" Text="Staged $(DistModDir) and $(ModFolderName)-$(Version).zip" />
+  </Target>
+
+  <Target Name="DeployMod" AfterTargets="StageMod" Condition="'$(DeployToGame)' == 'true'">
+    <ItemGroup>
+      <_Staged Include="$(DistModDir)**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_Staged)" DestinationFiles="@(_Staged->'$(SPTPath)\SPT_Runtime\user\mods\$(ModFolderName)\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Message Importance="high" Text="Deployed to $(SPTPath)\SPT_Runtime\user\mods\$(ModFolderName)" />
+  </Target>
+
+</Project>
