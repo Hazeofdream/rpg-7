@@ -1,8 +1,12 @@
 """Work out how Choccy's RPG-7 bundles (built against pre-1.0 EFT, Unity 2019) map onto the
-current EFT (Unity 2022) vanilla bundles, and write that table to mapping.json.
+EFT (Unity 2022, SPT 4.1.x) vanilla bundles, and write that table to mapping.json.
 
-Needs the game install. Run it once, or again after an EFT update that rebuilds the vanilla
-bundles. The build itself only runs apply_rpg7.py with the saved mapping.json.
+Needs the game install. The build itself only runs apply_rpg7.py with the saved mapping.json.
+
+This only works against an SPT 4.1.x install: it matches the hand clips through the LActions
+layer of the vanilla weapon controllers, which SPT 5.0 (Unity 6) no longer has. After an EFT
+update that rebuilds the vanilla bundles, carry the existing mapping over by asset identity
+instead:  python -I translate.py mapping.json <old Windows dir> <new Windows dir> mapping.json
 
 usage: python -I map_rpg7.py <original bundles/rpg7 dir> <game StreamingAssets/Windows dir> [mapping.json]
 """

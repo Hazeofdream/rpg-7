@@ -6,19 +6,19 @@
     <Nullable>enable</Nullable>
     <RootNamespace>ChoccyRPG7</RootNamespace>
     <AssemblyName>ChoccyRPG7</AssemblyName>
-    <Version>2.0.0</Version>
+    <Version>3.0.0</Version>
     <OutputType>Library</OutputType>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
 
     <!-- Where the release layout is staged. The mods folder name inside the game
-         install matches SPT 4.1.x (SPT_Runtime\user\mods). -->
+         install matches SPT 5.0.x (SPT_Runtime\user\mods). -->
     <ModFolderName>ChoccyRPG7</ModFolderName>
     <DistDir>$(MSBuildProjectDirectory)\dist\</DistDir>
     <DistModDir>$(DistDir)SPT_Runtime\user\mods\$(ModFolderName)\</DistModDir>
 
     <!-- Set -p:DeployToGame=true to also copy into a local install. -->
-    <SPTPath Condition="'$(SPTPath)' == ''">C:\Users\Haze_of_dream\AppData\Roaming\SPT 4.1.6</SPTPath>
+    <SPTPath Condition="'$(SPTPath)' == ''">$(APPDATA)\SPT 5</SPTPath>
     <DeployToGame Condition="'$(DeployToGame)' == ''">false</DeployToGame>
 
     <!-- bundles\ holds Choccy's original bundles. The build re-links them to the current
@@ -29,11 +29,17 @@
     <PatchedBundleDir>$(MSBuildProjectDirectory)\obj\patched-bundles\</PatchedBundleDir>
   </PropertyGroup>
 
+  <!-- SPT 5.0 packages are not on NuGet, so build against the DLLs of a local SPT 5 install.
+       Override with: dotnet build -p:SptRuntimeDir=<path to SPT_Runtime> -->
+  <PropertyGroup>
+    <SptRuntimeDir Condition="'$(SptRuntimeDir)' == ''">$(SPTPath)\SPT_Runtime</SptRuntimeDir>
+  </PropertyGroup>
+
   <ItemGroup>
-    <PackageReference Include="SPTushonka.Common" Version="4.1.6" />
-    <PackageReference Include="SPTushonka.DI" Version="4.1.6" />
-    <PackageReference Include="SPTushonka.Server.Core" Version="4.1.6" />
-    <PackageReference Include="WTT-ServerCommonLib" Version="3.0.6" />
+    <Reference Include="SPTarkov.Common" HintPath="$(SptRuntimeDir)\SPTarkov.Common.dll" Private="false" />
+    <Reference Include="SPTarkov.DI" HintPath="$(SptRuntimeDir)\SPTarkov.DI.dll" Private="false" />
+    <Reference Include="SPTarkov.Server.Core" HintPath="$(SptRuntimeDir)\SPTarkov.Server.Core.dll" Private="false" />
+    <Reference Include="SemanticVersioning" HintPath="$(SptRuntimeDir)\SemanticVersioning.dll" Private="false" />
   </ItemGroup>
 
   <ItemGroup>
